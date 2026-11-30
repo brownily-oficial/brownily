@@ -8,7 +8,7 @@
   // marca cada item com o desconto e a etiqueta da sua seção
   D.colecoes.forEach(function (c) {
     var d = R.descontoDe(c, D);
-    c.grupos.forEach(function (g) { g.sabores.forEach(function (x) { x.__d = R.descontoDoItem(x, d); x.__tag = c.tag || ""; }); });
+    c.grupos.forEach(function (g) { g.sabores.forEach(function (x) { x.__d = R.descontoDoItem(x, d); x.__fora = x.semDesconto && d ? R.textoDesconto(d) : ""; x.__tag = c.tag || ""; }); });
   });
   var PROMO = R.promocaoAtiva(D);   // promoção geral (ex.: Black Friday) valendo hoje
   function descCapa() {
@@ -58,6 +58,7 @@
     var lista = secoes().filter(function (c) { return !D.capa.colecao || c.id === D.capa.colecao; });
     var m = Infinity, mAll = Infinity;
     lista.forEach(function (c) { c.grupos.forEach(function (g) { g.sabores.forEach(function (x) {
+      if (x.naoContaNaCapa) return;
       rowsOf(x).forEach(function (r) {
         if (r.head || typeof r.pay !== "number") return;
         if (r.pay < mAll) mAll = r.pay;
@@ -156,7 +157,8 @@
   function atacadoHtml(sabor) {
     var a = sabor.atacado;
     if (!a) return "";
-    return '<p class="atac">Acima de ' + a.acimaDe + " unidades: <b>" + brlHtml(R.pagar(a.preco, sabor.__d)) + "</b> cada</p>";
+    return '<p class="atac">Acima de ' + a.acimaDe + " unidades: <b>" + brlHtml(R.pagar(a.preco, sabor.__d)) + "</b> cada</p>" +
+      (sabor.__fora ? '<p class="fora">Não entra nos ' + esc(sabor.__fora) + "</p>" : "");
   }
 
   // item sem preço definido: leva o cliente a perguntar o valor no WhatsApp
@@ -171,8 +173,9 @@
     var media;
     if (sabor.foto) {
       var alt = sabor.fotoDescricao || sabor.nome;
+      var foco = typeof sabor.fotoFoco === "number" ? ' style="object-position:50% ' + Math.round(sabor.fotoFoco * 100) + '%"' : "";
       media = '<button type="button" class="zoom" data-src="' + esc(ver(sabor.foto)) + '" data-alt="' + esc(alt) + '" aria-label="Ver foto de ' + esc(sabor.nome) + ' maior">' +
-        '<img src="' + esc(ver(mini(sabor.foto))) + '" srcset="' + esc(ver(mini(sabor.foto))) + ' 260w, ' + esc(ver(sabor.foto)) + ' 720w" sizes="(max-width: 719px) 108px, 340px" alt="' + esc(alt) + '" width="260" height="260" loading="lazy" decoding="async"></button>';
+        '<img src="' + esc(ver(mini(sabor.foto))) + '" srcset="' + esc(ver(mini(sabor.foto))) + ' 260w, ' + esc(ver(sabor.foto)) + ' 720w" sizes="(max-width: 719px) 108px, 340px" alt="' + esc(alt) + '" width="260" height="260" loading="lazy" decoding="async"' + foco + "></button>";
     } else {
       media = '<div class="tile tile-' + esc(sabor.cartao || "leite") + '" aria-hidden="true"><span>' + esc(sabor.nome) + "</span></div>";
     }

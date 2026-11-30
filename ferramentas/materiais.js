@@ -18,7 +18,7 @@ const R = require("../regras.js");
 const fora = (x, k) => (x.esgotado || []).includes(k);
 // marca cada item com o desconto e a etiqueta da sua seção
 const PROMO = R.promocaoAtiva(D);   // promoção geral (ex.: Black Friday) valendo no dia em que os materiais são gerados
-D.colecoes.forEach(c => { const d = R.descontoDe(c, D);c.grupos.forEach(g => g.sabores.forEach(x => { x.__d = R.descontoDoItem(x, d); x.__tag = c.tag || ""; })); });
+D.colecoes.forEach(c => { const d = R.descontoDe(c, D);c.grupos.forEach(g => g.sabores.forEach(x => { x.__d = R.descontoDoItem(x, d); x.__fora = x.semDesconto && d ? R.textoDesconto(d) : ""; x.__tag = c.tag || ""; })); });
 // itens fora de promoção são citados junto das chamadas "em todo o cardápio"
 const FORA = D.colecoes.filter(c => c.ativa !== false).flatMap(c => c.grupos.flatMap(g => g.sabores)).filter(x => x.semDesconto).map(x => x.nome);
 const EXCETO = FORA.length ? `exceto ${FORA.join(", ")}` : "";
@@ -31,7 +31,7 @@ const selosCapa = () => { const d = descCapa(); return d ? `<div class="chip pro
 const seloRedondo = () => { const d = descCapa(); return d ? `<div class="seal"><b>${d.percentual}%</b><span>OFF</span>${d.promo ? `<small>${esc(d.nome)}</small>` : ""}</div>` : ""; };
 const menorPreco = () => {
   const alvo = secoes().filter(c => !D.capa.colecao || c.id === D.capa.colecao);
-  const rows = alvo.flatMap(c => c.grupos.flatMap(g => g.sabores.flatMap(x => linhasDe(x).filter(r => !r.head && typeof r.pay === "number").map(r => ({ r, out: fora(x, r.key) })))));
+  const rows = alvo.flatMap(c => c.grupos.flatMap(g => g.sabores.filter(x => !x.naoContaNaCapa).flatMap(x => linhasDe(x).filter(r => !r.head && typeof r.pay === "number").map(r => ({ r, out: fora(x, r.key) })))));
   const disp = rows.filter(o => !o.out).map(o => o.r.pay);
   return Math.min(...(disp.length ? disp : rows.map(o => o.r.pay)));
 };
@@ -141,6 +141,7 @@ h1,h2,h3{font-family:var(--fd);font-weight:400;margin:0;line-height:1}
 .capa .rodape.bfr small i{display:inline;font-style:normal;font-size:19px;letter-spacing:.08em;color:#cbbfb4}
 .lista.poucos .item{max-height:600px;flex:1 1 600px}
 .lista.poucos .item .m{width:460px}
+.item .fora{font-size:22px;font-weight:700;color:var(--muted)}
 .pill .off{margin-left:18px;background:#ffe9c7;color:var(--choc);font-family:var(--fb);font-weight:900;font-size:21px;letter-spacing:.05em;text-transform:uppercase;padding:5px 14px;border-radius:999px}
 .item.out{background:#f1ebe3;border-color:#e3d9cb}
 .item.out .m img,.item.out .tile{filter:grayscale(1) opacity(.55)}
@@ -209,7 +210,7 @@ function linhaPreco(x, r) {
 
 function item(x) {
   const midia = x.foto
-    ? `<img src="../${esc(x.foto)}" alt="">`
+    ? `<img src="../${esc(x.foto)}" alt=""${typeof x.fotoFoco === "number" ? ` style="object-position:50% ${Math.round(x.fotoFoco * 100)}%"` : ""}>`
     : `<div class="tile ${esc(x.cartao || "leite")}"><span>${esc(x.nome)}</span></div>`;
   const out = tudoFora(x);
   const rotulo = x.destaque || x.__tag;
@@ -217,7 +218,7 @@ function item(x) {
   return `<div class="item${out ? " out" : ""}"><div class="m">${midia}${selos}${out ? '<span class="selo-out">Esgotado</span>' : ""}</div>
     <div class="t"><h3>${esc(x.nome)}</h3>${x.descricao ? `<p>${esc(x.descricao)}</p>` : ""}${
       x.consultar || !linhasDe(x).length ? '<div class="pre"><span class="lb">Valor sob consulta</span></div>' : linhasHtml(x)}${
-      x.atacado ? `<div class="atac">Acima de ${x.atacado.acimaDe} unidades: <b>${brl(R.pagar(x.atacado.preco, x.__d))}</b> cada</div>` : ""}</div></div>`;
+      x.atacado ? `<div class="atac">Acima de ${x.atacado.acimaDe} unidades: <b>${brl(R.pagar(x.atacado.preco, x.__d))}</b> cada</div>${x.__fora ? `<div class="fora">Não entra nos ${esc(x.__fora)}</div>` : ""}` : ""}</div></div>`;
 }
 
 // Sabores com P e G (cabeçalho + 2 tamanhos) viram UMA linha: nome e descrição à esquerda, os dois preços à direita.
@@ -247,14 +248,34 @@ function paginasCardapio() {
     c.grupos.forEach(g => g.sabores.forEach(x => itens.push({ c, g, x })));
     // reparte por igual entre as páginas (ex.: 5 itens = 3 + 2; 7 itens = 3 + 2 + 2)
     // itens com muitas linhas (ex.: Sobremesa com 3 sabores) "pesam" mais; cada página aceita até ~3 itens normais
-    const peso = x => { const l = linhasDe(x); return l.some(r => r.head) ? 1.45 : 1 + 0.125 * Math.max(0, l.length - 2); };
+    const peso = x => {
+      const l = linhasDe(x);
+      if (l.some(r => r.head)) return 1.45;
+      if (x.atacado) return 1.1;
+      if (!x.descricao && l.length === 1) return 0.8;     // item curto (ex.: copos)
+      return 1 + 0.125 * Math.max(0, l.length - 2);
+    };
     const CAP = 3.5;
-    let atual = [], soma = 0;
-    itens.forEach(it => {
-      if (atual.length && soma + peso(it.x) > CAP) { paginas.push({ c, lista: atual }); atual = []; soma = 0; }
-      atual.push(it); soma += peso(it.x);
-    });
-    if (atual.length) paginas.push({ c, lista: atual });
+    // divide os itens em páginas sem passar do limite: usa o menor número de páginas,
+    // equilibra o conteúdo entre elas e evita separar um grupo com título (ex.: Brownie no copo)
+    const memo = new Map();
+    const melhor = i => {
+      if (i === itens.length) return { n: 0, custo: 0, cortes: [] };
+      if (memo.has(i)) return memo.get(i);
+      let soma = 0, res = null;
+      for (let j = i; j < itens.length; j++) {
+        soma += peso(itens[j].x);
+        if (soma > CAP && j > i) break;
+        const resto = melhor(j + 1);
+        const parte = j + 1 < itens.length && itens[j].g === itens[j + 1].g && itens[j].g.titulo ? 3 : 0;
+        const cand = { n: resto.n + 1, custo: resto.custo + Math.pow(Math.max(0, CAP - soma), 2) + parte, cortes: [j + 1, ...resto.cortes] };
+        if (!res || cand.n < res.n || (cand.n === res.n && cand.custo < res.custo)) res = cand;
+      }
+      memo.set(i, res);
+      return res;
+    };
+    let ini = 0;
+    melhor(0).cortes.forEach(fim => { paginas.push({ c, lista: itens.slice(ini, fim) }); ini = fim; });
   });
   const tams = `<div class="tams">${TAM.map(s => `<span><i>${s}</i>${esc(D.tamanhos[s])}</span>`).join("")}</div>`;
   return paginas.map(({ lista }, n) => {
@@ -384,6 +405,11 @@ async function gerarMateriais() {
   await p.pdf({ path: path.join(PASTA, "cardapio-brownily.pdf"), width: "1080px", height: "1920px", printBackground: true, preferCSSPageSize: true });
   await b.close();
   fs.unlinkSync(tmp);
+
+  // a imagem de prévia ganha um número de versão: quando ela muda, o WhatsApp baixa a nova em vez da antiga
+  const vImg = require("crypto").createHash("md5").update(fs.readFileSync(path.join(PASTA, "compartilhar.jpg"))).digest("hex").slice(0, 10);
+  const idx = path.join(RAIZ, "index.html");
+  fs.writeFileSync(idx, fs.readFileSync(idx, "utf8").replace(/materiais\/compartilhar\.jpg(\?v=\w+)?/g, `materiais/compartilhar.jpg?v=${vImg}`));
 
   console.log("Imagens:", arquivos.join(", "));
   console.log("PDF: cardapio-brownily.pdf | Prévia do link: compartilhar.jpg");

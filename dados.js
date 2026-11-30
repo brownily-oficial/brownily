@@ -55,7 +55,7 @@ const DADOS = {
      Depois que acabar, rode "atualizar" para tirar os selos das imagens e do PDF.
      Para cancelar antes: ativo: false. */
   promocao: {
-    ativo: true,
+    ativo: false,                // Black Friday encerrada em 28/11/2026
     nome: "Black Friday",
     percentual: 20,
     inicio: "2026-11-26",
@@ -94,6 +94,8 @@ const DADOS = {
      notaPedido: "texto"             → texto que vai junto na mensagem do WhatsApp
      atacado: { acimaDe: 15, preco: 9 } → preço por unidade quando a quantidade passa de 15
      semDesconto: true               → item que não entra em nenhuma promoção
+     naoContaNaCapa: true            → não entra no "a partir de" da capa
+     fotoFoco: 0.15                  → parte da foto que aparece no quadradinho (0 = topo, 1 = base)
   ---------------------------------- */
   colecoes: [
   {
@@ -197,6 +199,28 @@ const DADOS = {
         },
       ],
     },
+    {
+      id: "lembrancinha",
+      titulo: "",
+      subtitulo: "",
+      sabores: [
+        {
+          id: "brownie-lembrancinha",
+          nome: "Brownie lembrancinha",
+          descricao: "Topping à escolha do cliente.",
+          notaPedido: "Topping escolhido: ",
+          foto: "fotos/lembrancinha.jpg",
+          fotoDescricao: "Brownie lembrancinha em embalagem transparente com laço vermelho",
+          destaque: null,
+          linhas: [{ id: "un", rotulo: "", preco: 10 }],
+          // preço de atacado: acima de 15 unidades (16 ou mais) cada uma sai por R$ 9
+          atacado: { acimaDe: 15, preco: 9 },
+          semDesconto: true,           // não entra nos 20% nem em outra promoção; o único desconto é o de quantidade
+          naoContaNaCapa: true,        // o "a partir de" da capa é o preço do BrownieTone
+          esgotado: [],
+        },
+      ],
+    },
    ],
   },
   {
@@ -229,7 +253,7 @@ const DADOS = {
           foto: "fotos/copo-doce-de-leite.jpg",
           fotoDescricao: "Brownie no copo de brigadeiro de doce de leite",
           destaque: null,
-          linhas: [{ id: "un", rotulo: "", preco: 15 }],                          // CONFIRMAR: usei o preço do Dois amores, que saiu do lugar
+          linhas: [{ id: "un", rotulo: "", preco: 15 }],
           esgotado: [],
         },
         {
@@ -237,10 +261,22 @@ const DADOS = {
           nome: "Ninho com Nutella",
           nomePedido: "Brownie no copo – Ninho com Nutella",
           descricao: "",                                                          // CONFIRMAR (sem descrição ainda)
-          foto: "fotos/copo-ninho-nutella.jpg",                                   // CONFIRMAR (qual foto é de qual copo)
-          fotoDescricao: "Brownie no copo de Ninho com Nutella",
+          foto: "fotos/copo-ninho-nutella.jpg",
+          fotoFoco: 0.15,                // parte da foto que aparece no quadradinho (0 = topo)
+          fotoDescricao: "Brownie no copo de Ninho com Nutella, com uma colherada acima do copo",
           destaque: null,
           linhas: [{ id: "un", rotulo: "", preco: 18 }],
+          esgotado: [],
+        },
+        {
+          id: "copo-dois-amores",
+          nome: "Dois amores",
+          nomePedido: "Brownie no copo – Dois amores",
+          descricao: "",                                                          // CONFIRMAR (sem descrição ainda)
+          foto: "fotos/copo-dois-amores.jpg",                                     // CONFIRMAR: foto que antes estava no Ninho com Nutella
+          fotoDescricao: "Brownie no copo de dois amores",
+          destaque: null,
+          linhas: [{ id: "un", rotulo: "", preco: 15 }],                          // CONFIRMAR: mesmo preço que o Dois amores tinha antes
           esgotado: [],
         },
       ],
@@ -295,20 +331,6 @@ const DADOS = {
           fotoDescricao: "Caixa com quatro brownies de sabores variados",
           destaque: null,
           linhas: [{ id: "un", rotulo: "", preco: 34.90 }],
-          esgotado: [],
-        },
-        {
-          id: "brownie-lembrancinha",
-          nome: "Brownie lembrancinha",
-          descricao: "Topping à escolha do cliente.",
-          notaPedido: "Topping escolhido: ",
-          foto: "fotos/lembrancinha.jpg",
-          fotoDescricao: "Brownie lembrancinha em embalagem transparente com laço vermelho",
-          destaque: null,
-          linhas: [{ id: "un", rotulo: "", preco: 10 }],
-          // preço de atacado: acima de 15 unidades (16 ou mais) cada uma sai por R$ 9
-          atacado: { acimaDe: 15, preco: 9 },
-          semDesconto: true,           // não entra em promoção (nem Black Friday); o único desconto é o de quantidade
           esgotado: [],
         },
       ],
