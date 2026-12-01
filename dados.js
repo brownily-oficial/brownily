@@ -108,7 +108,8 @@ const DADOS = {
    tag: "Especial",
    // DESCONTO por tempo limitado. Os preços abaixo continuam os cheios; o site e as imagens
    // mostram o preço cheio riscado e o preço com desconto. Para ENCERRAR a promoção: ativo: false.
-   desconto: { ativo: true, percentual: 20, texto: "20% OFF", aviso: "por tempo limitado" },
+   // (encerrado em 01/12/2026; para ligar de novo: ativo: true)
+   desconto: { ativo: false, percentual: 20, texto: "20% OFF", aviso: "por tempo limitado" },
    grupos: [
     {
       id: "trufados",
